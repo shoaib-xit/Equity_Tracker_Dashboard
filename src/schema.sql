@@ -1,17 +1,22 @@
-CREATE TABLE IF NOT EXISTS Portfolio_Holdings (
-    Stock_Ticker TEXT PRIMARY KEY,
-    Company_Name TEXT NOT NULL,
-    Shares_Owned INTEGER NOT NULL CHECK(Shares_Owned > 0),
-    Average_Buy_Price REAL NOT NULL CHECK(Average_Buy_Price > 0),
-    Sector TEXT NOT NULL CHECK(Sector IN ('FMCG', 'IT', 'Defence', 'Manufacturing', 'Power_Energy'))
+-- Drop tables if they exist to support initialization reruns
+DROP TABLE IF EXISTS cash_flow_schedule CASCADE;
+DROP TABLE IF EXISTS portfolio_holdings CASCADE;
+
+-- core ledger tracking your deployed capital allocations
+CREATE TABLE portfolio_holdings (
+        stock_ticker VARCHAR(15) PRIMARY KEY,
+        company_name VARCHAR(100) NOT NULL,
+        shares_owned INT NOT NULL CHECK(shares_owned > 0),
+        average_buy_price NUMERIC(10,2) NOT NULL CHECK(average_buy_price > 0.00),
+        sector VARCHAR(50) NOT NULL CHECK(sector IN ('FMCG','IT','Defence','Manufacturing','Power Energy'))
 );
 
-CREATE TABLE IF NOT EXISTS Cash_Flow_Schedule (
-    Event_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-    Stock_Ticker TEXT NOT NULL,
-    Dividend_Per_Share REAL NOT NULL,
-    Ex_Dividend_Date TEXT NOT NULL,
-    Estimated_Payment_Date TEXT NOT NULL,
-    Gross_Profit_Amount REAL NOT NULL,
-    FOREIGN KEY (Stock_Ticker) REFERENCES Portfolio_Holdings(Stock_Ticker)
+-- transactional schedule tracking corporate profit disbursements
+CREATE TABLE cash_flow_schedule (
+        event_id SERIAL PRIMARY KEY,
+        stock_ticker VARCHAR(15) REFERENCES portfolio_holdings(stock_ticker) ON DELETE CASCADE,
+        dividend_per_share NUMERIC(10,2) NOT NULL,
+        ex_dividend_date DATE NOT NULL,
+        estimated_payment_date DATE NOT NULL,
+        gross_profit_amount NUMERIC(12,2) NOT NULL
 );
